@@ -1,0 +1,124 @@
+{
+  "name": "Daily Lead Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "name": "Every day at 6 PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        16
+      ],
+      "id": "bb0b43f5-65a0-4ed7-8bb1-ee0ac33a15b9"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "name": "Read all leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -32,
+        16
+      ],
+      "alwaysOutputData": true,
+      "id": "095eea8a-fae2-420c-bef5-07ddb2fe1b63"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Today's date in Addis Ababa time (format: 2026-11-23)\nconst today = $now.setZone('Africa/Addis_Ababa').toFormat('yyyy-MM-dd');\n\n// 2. Keep only the rows that arrived today\nconst rows = $input.all()\n  .map(item => item.json)\n  .filter(row => String(row.received_at || '').startsWith(today));\n\n// 3. Split the rows into hot (score 7+) and warm (score below 7)\nconst hot = rows.filter(row => Number(row.score) >= 7);\nconst warm = rows.filter(row => Number(row.score) < 7);\n\n// 4. Build the Telegram message\nlet text = '📊 Daily lead summary – ' + today + '\\n\\n';\ntext += 'Total leads: ' + rows.length + '\\n';\ntext += '🔥 Hot: ' + hot.length + '\\n';\ntext += '📝 Warm: ' + warm.length;\n\nif (hot.length) {\n  text += '\\n\\nHot leads:\\n' + hot.map(r => '• ' + r.name + ' (' + (r.company || '-') + ') – score ' + r.score).join('\\n');\n}\nif (warm.length) {\n  text += '\\n\\nWarm leads:\\n' + warm.map(r => '• ' + r.name + ' – score ' + r.score).join('\\n');\n}\nif (!rows.length) {\n  text += '\\n\\nNo new leads today.';\n}\n\n// 5. Return one item with the message text\nreturn [{ json: { text } }];"
+      },
+      "name": "Build summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        16
+      ],
+      "id": "87d5d677-4e75-4314-8a71-5d19a3ab0513"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Send summary to Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        16
+      ],
+      "id": "894346dd-03a2-41f1-99a1-743a83052a17"
+    }
+  ],
+  "connections": {
+    "Every day at 6 PM": {
+      "main": [
+        [
+          {
+            "node": "Read all leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read all leads": {
+      "main": [
+        [
+          {
+            "node": "Build summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build summary": {
+      "main": [
+        [
+          {
+            "node": "Send summary to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "ZKk98FAZ04iHOVCm",
+    "timezone": "Africa/Addis_Ababa",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "nodeGroups": []
+}

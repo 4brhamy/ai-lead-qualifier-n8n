@@ -1,0 +1,11 @@
+New hot lead (score {{ $json.score }}/10)
+
+Name: {{ $json.name }}
+Company: {{ $json.company }}
+Email: {{ $json.email }}
+Phone: {{ $json.phone }}
+Service: {{ $json.service_type }}
+Budget: ${{ $json.budget_usd }}
+Urgency: {{ $json.urgency }}
+
+Why: {{ $json.reason }}
